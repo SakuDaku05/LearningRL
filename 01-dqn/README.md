@@ -26,6 +26,31 @@ A single-file DQN in PyTorch (`dqn.py`: replay buffer, Q-network, epsilon-greedy
 - Why it is unstable. Candidates are the target-update interval, learning rate, exploration schedule and the short budget. None has been tested yet.
 - How good DQN can be on CartPole. This is one untuned configuration with 3 seeds.
 
+## Result so far: LunarLander-v3
+
+3 seeds, 200,000 environment steps each, one hyperparameter setting (close to common DQN settings for this task, not tuned). Same final evaluation as above. A return of about 200 or more counts as solved.
+
+| Seed | Final greedy return | Best 5-episode evaluation during training | Wall time |
+|---|---|---|---|
+| 0 | 279 ± 28 | 294 (at the final step) | 10.7 min |
+| 1 | 248 ± 67 | 269 | 7.8 min |
+| 2 | −58 ± 20 | 274 (step 150,000) | 8.0 min |
+
+![LunarLander curves](results/LunarLander-v3_curves.png)
+
+**What this shows**
+
+- All three seeds reached the solved range (greedy evaluation above 200) before the end. Seed 2 sat at about 260 from step 70,000 to 150,000.
+- Seed 2 then **collapsed** (greedy return −497 at step 170,000, −615 at step 180,000) and had only recovered to −65 at the last evaluation. Its final score of −58 is where the budget happened to end, not a seed that never learned.
+- Seeds 0 and 1 also dipped, to 85 (seed 0, step 110,000) and 160 (seed 1, step 170,000), and recovered.
+- Greedy returns swing a lot between neighbouring evaluations (5 episodes each), so single points are noisy.
+
+**What it does not show**
+
+- Whether the collapse is an unlucky stretch or typical late in a long DQN run. Candidate causes are a replay buffer full of "everything is fine" states, a high learning rate late in training, or the fixed 250-step target update. None was tested.
+- Which checkpoint to deploy. This run only keeps the final weights, so seed 2's good policy from step 150,000 was not saved. A real setup would evaluate and keep the best checkpoint, or lower the learning rate over time.
+- Anything about DQN's reliability from 3 seeds.
+
 ## Run it
 
 ```bash
@@ -48,7 +73,7 @@ Pinned versions (resolved by the first Modal run on 2026-12-27): torch 2.16.0, n
 
 ## Cost
 
-About 6.7 container-minutes in total for the 3-seed run, roughly $0.06 GPU-only at the T4 list price. The Modal dashboard has the real bill.
+CartPole: about 6.7 container-minutes for the 3-seed run, roughly $0.06 GPU-only at the T4 list price. LunarLander: 26.4 container-minutes, roughly $0.24 GPU-only. The Modal dashboard has the real bill.
 
 ## Files
 
@@ -61,5 +86,5 @@ results/          raw per-seed JSON, the plot, and the 3,000-step smoke test (re
 
 ## Next
 
+- Save the best checkpoint by evaluation, and test whether that removes the late collapse.
 - A one-variable ablation on CartPole (target-update interval), 3 seeds per value.
-- LunarLander, where DQN is harder.
