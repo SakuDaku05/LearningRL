@@ -44,6 +44,21 @@ def main():
     png = root.rstrip("/\\") + "_curves.png"
     fig.savefig(png, dpi=130)
     print(png)
+    # second figure: every seed drawn separately, one panel per baseline (the band above hides single runs)
+    fig2, axs = plt.subplots(1, len(variants), figsize=(13, 3.8), sharey=True)
+    for a, v in zip(np.atleast_1d(axs), variants):
+        for r in data[v]:
+            u = np.array(r["updates"], float)
+            a.plot(u[:, 0], smooth(u[:, 1], 3), lw=1.4, label=f"seed {r['seed']}")
+        a.axhline(500, color="grey", lw=0.8, ls="--")
+        a.set(title=f"baseline: {v}", xlabel="env steps")
+    np.atleast_1d(axs)[0].set_ylabel("batch return (sampled policy)")
+    np.atleast_1d(axs)[0].legend(loc="lower right")
+    fig2.suptitle("REINFORCE on " + os.path.basename(root) + ", individual seeds")
+    fig2.tight_layout()
+    png2 = root.rstrip("/\\") + "_per_seed.png"
+    fig2.savefig(png2, dpi=130)
+    print(png2)
     for v in variants:
         f = [r["final_eval_mean"] for r in data[v]]
         print(f"  {v:>5}: final greedy eval (20 eps) per seed {[round(x, 1) for x in f]}  mean {np.mean(f):.1f}")
