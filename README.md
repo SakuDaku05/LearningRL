@@ -9,12 +9,13 @@ The goal is to build up to reinforcement learning on vision-language-action (VLA
 | # | Project | Status |
 |---|---|---|
 | 01 | [DQN from scratch](01-dqn) | CartPole and LunarLander done |
-| 02 | [REINFORCE](02-reinforce), then PPO from scratch | REINFORCE done (baseline comparison on CartPole); PPO next |
-| 03 | SAC + HER on a sparse-reward task | planned |
-| 04 | Group-relative advantages (GRPO / leave-one-out) | planned |
-| 05 | Imitation, then RL fine-tuning on a manipulation task | planned |
-| 06 | RL on a flow or diffusion policy | optional |
-| 07 | RL on a VLA (SmolVLA / LIBERO) | planned |
+| 02 | [REINFORCE](02-reinforce) | done (baseline comparison on CartPole) |
+| 03 | [PPO from scratch](03-ppo) | CartPole done; continuous control next |
+| 04 | SAC + HER on a sparse-reward task | planned |
+| 05 | Group-relative advantages (GRPO / leave-one-out) | planned |
+| 06 | Imitation, then RL fine-tuning on a manipulation task | planned |
+| 07 | RL on a flow or diffusion policy | optional |
+| 08 | RL on a VLA (SmolVLA / LIBERO) | planned |
 
 ## Conventions
 
