@@ -55,8 +55,9 @@ def main():
             a.set(title=title, xlabel="env steps")
             if logy:
                 a.set_yscale("log")
-    ax[0].axhline(-150, color="grey", lw=0.8, ls="--")
-    ax[0].text(grid[0], -140, "about -150: solved", color="grey", fontsize=8)
+    if "Pendulum" in root:
+        ax[0].axhline(-150, color="grey", lw=0.8, ls="--")
+        ax[0].text(grid[0], -140, "about -150: solved", color="grey", fontsize=8)
     ax[0].legend(loc="lower right", fontsize=8)
     fig.suptitle("PPO on " + os.path.basename(root))
     fig.tight_layout()
@@ -70,7 +71,8 @@ def main():
             x, y = col(r, "episode_return")
             ok = ~np.isnan(y)
             a.plot(x[ok], smooth(y[ok], 3), lw=1.4, label=f"seed {r['seed']}")
-        a.axhline(-150, color="grey", lw=0.8, ls="--")
+        if "Pendulum" in root:
+            a.axhline(-150, color="grey", lw=0.8, ls="--")
         a.set(title=LABELS[v], xlabel="env steps")
         a.title.set_fontsize(9)
     np.atleast_1d(axs)[0].set_ylabel("episode return (sampled policy)")

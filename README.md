@@ -10,7 +10,7 @@ The goal is to build up to reinforcement learning on vision-language-action (VLA
 |---|---|---|
 | 01 | [DQN from scratch](01-dqn) | CartPole and LunarLander done |
 | 02 | [REINFORCE](02-reinforce) | done (baseline comparison on CartPole) |
-| 03 | [PPO from scratch](03-ppo) | CartPole and Pendulum done; HalfCheetah next |
+| 03 | [PPO from scratch](03-ppo) | done: CartPole, Pendulum, HalfCheetah |
 | 04 | SAC + HER on a sparse-reward task | planned |
 | 05 | Group-relative advantages (GRPO / leave-one-out) | planned |
 | 06 | Imitation, then RL fine-tuning on a manipulation task | planned |

@@ -2,7 +2,7 @@
 
 A single-file PPO in PyTorch (`ppo.py`, discrete actions) that builds on [02-reinforce](../02-reinforce). It adds, one at a time: a critic with GAE advantages, several epochs of minibatch updates on each batch, and the clipped objective. The environment loop is written by hand (8 environments, 256 steps each per update) and time-limit truncations are bootstrapped from the final state's value.
 
-Stage 1 is CartPole-v1 (discrete actions). Stage 2 is Pendulum-v1 (continuous actions, [below](#stage-2-continuous-actions-pendulum-v1)). HalfCheetah is next.
+Stage 1 is CartPole-v1 (discrete actions). Stage 2 is Pendulum-v1 (continuous actions, [below](#stage-2-continuous-actions-pendulum-v1)). Stage 3 is [HalfCheetah-v5](#stage-3-halfcheetah-v5-mujoco).
 
 Variants compared, 3 seeds each, 200,000 environment steps per run:
 
@@ -96,8 +96,39 @@ Settings: 500,000 steps, 8 envs × 256 steps, 10 epochs, 32 minibatches, lr 3e-4
 - That the final ordering within the three good variants is real. Their final scores are within each other's seed-to-seed spread.
 - The greedy-eval spread (std of 70–140 over 20 episodes) is mostly Pendulum's random start states, not noise in training.
 
+## Stage 3: HalfCheetah-v5 (MuJoCo)
+
+Same code, 1,000,000 steps, everything else unchanged. A harder task: 6-dimensional actions, 17-dimensional observations, 1,000-step episodes that only ever end at the time limit. Variants as in stage 2. I first ran 5 seeds per variant, saw a surprising split (below), and added seeds 5–9 for `ppo` and `noobs` to check it, so those two have 10 seeds and `norew` and `sb3` have 5.
+
+![HalfCheetah](results/HalfCheetah-v5_curves.png)
+![HalfCheetah, per seed](results/HalfCheetah-v5_per_seed.png)
+
+Final greedy return, mean of 20 episodes, per seed:
+
+| Variant | Seeds | Runs above 2,500 | The rest: mean (range) | Median, all seeds | Mean, all seeds |
+|---|---|---|---|---|---|
+| `ppo`: obs norm + reward scaling | 10 | **1** (5,206) | 1,796 (1,620–1,894) | 1,805 | 2,137 |
+| `noobs`: reward scaling only | 10 | **3** (3,699, 3,523, 3,083) | 1,530 (1,280–1,681) | 1,614 | 2,102 |
+| `norew`: obs norm only | 5 | 0 | 1,967 (1,759–2,484) | 1,861 | 1,967 |
+| `sb3`: Stable-Baselines3 + VecNormalize | 5 | 0 | 1,710 (1,631–1,764) | 1,723 | 1,710 |
+
+**What it shows**
+
+- **Most runs plateau at about 1,500–1,900, and a few break away.** In the per-seed plot, runs follow a common slow climb and a minority fork off around 300–400k steps onto a much steeper one, ending at 3,000–5,200 and still rising. This happened in both variants with 10 seeds (1 of 10 and 3 of 10). Whatever makes it happen is mostly luck of the seed.
+- **So the variant comparison on the mean is not meaningful.** Mean 2,137 against 2,102 is one run against three. With a 1-in-10 against 3-in-10 rate of break-aways, the data can't separate the two variants. My first 5-seed look (2 of 5 against 0 of 5) suggested `noobs` was better, and the extra seeds showed it was not.
+- **Reward scaling did not matter here.** `norew` (no reward scaling) is on par with `ppo` at 1M steps, unlike Pendulum, where it was 4–5 times slower. HalfCheetah's per-step rewards are already small, so returns are in the hundreds rather than thousands. This was the caveat I wrote after Pendulum, and it holds.
+- **Mine and Stable-Baselines3 agree** on the typical run (about 1,700; mine 1,796 on non-break-away seeds, SB3 1,710), with SB3 showing no break-away in 5 seeds, which is not evidence either way.
+
+**What it does not show**
+
+- **Why some runs break away.** I did not investigate. The gait the policy finds is the obvious suspect, and I can't say anything without rendering it, which I'm deferring to the end along with the other videos.
+- That obs normalisation helps or not. Among runs that did not break away, `ppo` (1,620–1,894) is above `noobs` (1,280–1,681) with barely overlapping ranges. That is a post-hoc comparison of 9 against 7 runs, so only suggestive.
+- That 1M steps is enough. The break-away runs were still climbing, and the plateaued ones had almost stopped (about +50 over the last 250k steps), so the typical ending level is a budget artefact.
+- Anything about `norew` or `sb3` versus the others beyond the typical run: 5 seeds each, and no break-away in 5 seeds is weak evidence (with a 10–30% break-away rate, 5 seeds with none happen 17–59% of the time).
+
 ## What went wrong along the way
 
+- **Stage 3:** my first conclusion (`noobs` is better, 2 seeds of 5 broke away against none) reversed once I added 5 more seeds per variant. 5 seeds is too few when outcomes are bimodal. My local connection also dropped during the main run (`getaddrinfo failed`); all 20 result files had already been saved to the Volume, so I downloaded them from there.
 - **Stage 2:** Modal's CLI crashed at launch on Windows (`'charmap' codec can't encode '✓'`) before anything ran. Setting `PYTHONUTF8=1` fixed it.
 - **The first ablation was uninformative** (above). I only saw this after looking at the clipping diagnostics, which is why `approx_kl` and `clipfrac` are logged for every update.
 - The smoke test showed `ppo` and `noclip` with identical scores. That looked like a bug until the logs showed a clipped fraction of exactly 0, with the configs differing as intended.
@@ -117,6 +148,12 @@ python plot_results.py results/CartPole-v1
 python -m modal run --detach modal_ppo_continuous.py --seeds 0,1,2,3,4                       # ppo, noobs, norew, sb3
 python -m modal run --detach modal_ppo_continuous.py --variants norew_nogc --seeds 0,1,2,3,4  # the grad-clipping follow-up
 python plot_continuous.py results/Pendulum-v1
+
+# stage 3 (1M steps by default for HalfCheetah)
+python -m modal run --detach modal_ppo_continuous.py --env HalfCheetah-v5 --seeds 0,1,2,3,4
+python -m modal run --detach modal_ppo_continuous.py --env HalfCheetah-v5 --variants ppo,noobs --seeds 5,6,7,8,9
+python -m modal volume get rl-runs /ppo_HalfCheetah-v5 results/HalfCheetah-v5 --force   # if your connection dropped; it nests one folder deeper
+python plot_continuous.py results/HalfCheetah-v5
 ```
 
 A quick local run on CPU: `python ppo.py --variant ppo --seed 0 --steps 50000 --device cpu`.
@@ -125,7 +162,7 @@ Pinned versions (same as the other projects): torch 2.16.0, numpy 2.5.5, gymnasi
 
 ## Cost and time
 
-Each CartPole run took about 0.5–1 minute. Experiment 1: 7.4 GPU-container-minutes (about $0.07 GPU-only) plus 1.7 CPU-minutes. Experiment 2: 5.4 GPU-minutes (about $0.05) plus 2.2 CPU-minutes. Pendulum (stage 2) used CPU containers only: about 3–5 minutes per run, 90 container-minutes for the main 20 runs and 20 for the 5 grad-clipping runs. The Modal dashboard has the real bill.
+Each CartPole run took about 0.5–1 minute. Experiment 1: 7.4 GPU-container-minutes (about $0.07 GPU-only) plus 1.7 CPU-minutes. Experiment 2: 5.4 GPU-minutes (about $0.05) plus 2.2 CPU-minutes. Pendulum (stage 2) used CPU containers only: about 3–5 minutes per run, 90 container-minutes for the main 20 runs and 20 for the 5 grad-clipping runs. HalfCheetah: 8–11 minutes per run on CPU, about 280 container-minutes for all 30 runs. The Modal dashboard has the real bill.
 
 ## Files
 
@@ -139,12 +176,14 @@ plot_continuous.py     Pendulum curves (return, policy std, KL) plus a per-seed 
 results/CartPole-v1/             experiment 1, raw per-seed JSON per variant
 results/CartPole-v1_lr1e-3_ep10/ experiment 2
 results/Pendulum-v1/             stage 2, 5 seeds per variant
-results/_smoke/                  short test runs (5,000 steps CartPole, 20,480 steps Pendulum); not results
+results/HalfCheetah-v5/          stage 3, 10 seeds for ppo and noobs, 5 for norew and sb3
+results/_smoke/                  short test runs (5,000 steps CartPole, 20,480 steps Pendulum and HalfCheetah); not results
 ```
 
 ## Next
 
-- HalfCheetah (MuJoCo): a harder continuous task, where the normalisers and a state-independent std will be tested properly.
-- Find out what is left of the unscaled-reward slowdown once gradient clipping is removed.
+- Render the policies (including a HalfCheetah break-away run against a typical one) with the other videos at the end.
+- If worth the time: more seeds for `norew` and `sb3`, or a longer budget, to see whether the plateaued runs ever break away.
+- Find out what is left of the unscaled-reward slowdown on Pendulum once gradient clipping is removed.
 - Separate learning rate from epochs in the aggressive setting.
 - Try the same collapse test with a smaller `noclip` learning rate, to see whether clipping matters at moderate step sizes.

@@ -15,10 +15,10 @@ import modal
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .pip_install("torch==2.16.0", "numpy==2.5.5", "gymnasium==1.4.0")   # same pins as the earlier projects
+    .pip_install("torch==2.16.0", "numpy==2.5.5", "gymnasium[mujoco]==1.4.0")   # same pins as the earlier projects; [mujoco] for HalfCheetah
     .add_local_python_source("ppo_continuous")
 )
-sb3_image = modal.Image.debian_slim(python_version="3.12").pip_install("stable-baselines3", "torch")
+sb3_image = modal.Image.debian_slim(python_version="3.12").pip_install("stable-baselines3", "torch", "gymnasium[mujoco]")
 
 app = modal.App("rl-practice-ppo-continuous")
 runs = modal.Volume.from_name("rl-runs", create_if_missing=True, version=2)
@@ -54,7 +54,7 @@ def train_sb3(env_id: str, seed: int, steps: int, extra: dict, tag: str):
     from stable_baselines3.common.env_util import make_vec_env
     from stable_baselines3.common.vec_env import VecNormalize
 
-    steps_eff = steps or 500_000
+    steps_eff = steps or {"HalfCheetah-v5": 1_000_000}.get(env_id, 500_000)   # keep in step with ENV_STEPS in ppo_continuous.py
     t0 = time.time()
 
     class Log(BaseCallback):

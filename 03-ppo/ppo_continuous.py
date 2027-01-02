@@ -34,6 +34,7 @@ DEFAULTS = dict(
     clip=0.2, ent_coef=0.0, vf_coef=0.5, max_grad_norm=0.5, hidden=64, anneal_lr=True, norm_adv=True,
     obs_norm=True, rew_norm=True, init_log_std=0.0,
 )
+ENV_STEPS = {"HalfCheetah-v5": 1_000_000}      # default budget per env (others use DEFAULTS["total_steps"])
 VARIANTS = {"ppo": {}, "noobs": {"obs_norm": False}, "norew": {"rew_norm": False},
             # follow-up test: does the huge un-scaled value loss hurt only because global grad-norm clipping shrinks the policy gradient too?
             "norew_nogc": {"rew_norm": False, "max_grad_norm": 1e9}}
@@ -96,7 +97,7 @@ def greedy_eval(agent, env_id, device, n_eps, seed0, norm_obs):
 
 
 def run(env_id="Pendulum-v1", variant="ppo", seed=0, device="cpu", **overrides):
-    cfg = {**DEFAULTS, **VARIANTS[variant], **overrides}
+    cfg = {**DEFAULTS, "total_steps": ENV_STEPS.get(env_id, DEFAULTS["total_steps"]), **VARIANTS[variant], **overrides}
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
